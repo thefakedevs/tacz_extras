@@ -1,0 +1,27 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "io.github.thefakedevs.taczextras.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "common.TargetBlockEntityMixin",
+    "common.SoundManagerMixin",
+    "common.LivingEntityCrawlMixin",
+    "common.LivingEntityBoltMixin",
+    "common.LivingEntityDrawGunMixin",
+    "common.ShooterDataHolderMixin"
+  ],
+  "client": [
+    "client.HitBlockEffectHandlerMixin",
+    "client.HitSurfaceParticleSpawnerMixin",
+    "client.SoundPlayManagerMixin",
+    "client.RenderCrosshairEventMixin",
+    "client.KillAmountOverlayMixin",
+    "client.LocalPlayerAimMixin",
+    "client.LocalPlayerBoltMixin",
+    "client.LocalPlayerCrawlMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

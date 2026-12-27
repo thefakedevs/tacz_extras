@@ -1,3 +1,5 @@
+> **[Minecraft 1.21.1 · NeoForge](neoforge-1.21.1/README.md)** · TaCZ Extras.
+
 # TACZ Extras
 
 Отдельный Forge-мод для Minecraft 1.20.1, который переносит runtime-патчи из истории локального форка TACZ в конфигурируемые Mixins. Исходный мод `tacz` не включается в JAR и остаётся обязательной внешней зависимостью.

@@ -1,0 +1,145 @@
+package io.github.thefakedevs.taczextras.config;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+
+public final class TaczExtrasConfig {
+    public static final Common COMMON;
+    public static final Client CLIENT;
+    public static final ModConfigSpec COMMON_SPEC;
+    public static final ModConfigSpec CLIENT_SPEC;
+
+    static {
+        ModConfigSpec.Builder commonBuilder = new ModConfigSpec.Builder();
+        COMMON = new Common(commonBuilder);
+        COMMON_SPEC = commonBuilder.build();
+
+        ModConfigSpec.Builder clientBuilder = new ModConfigSpec.Builder();
+        CLIENT = new Client(clientBuilder);
+        CLIENT_SPEC = clientBuilder.build();
+    }
+
+    private TaczExtrasConfig() {
+    }
+
+    public static void register(ModContainer container) {
+        container.registerConfig(ModConfig.Type.COMMON, COMMON_SPEC, "tacz_extras-common.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, CLIENT_SPEC, "tacz_extras-client.toml");
+    }
+
+    public static final class Common {
+        public final ModConfigSpec.BooleanValue enableBulletImpactPatch;
+        public final ModConfigSpec.BooleanValue enableBulletHitSounds;
+        public final ModConfigSpec.BooleanValue enableBulletHitParticles;
+        public final ModConfigSpec.BooleanValue enableWaterImpactEffects;
+        public final ModConfigSpec.DoubleValue bulletHitSoundVolume;
+        public final ModConfigSpec.IntValue bulletHitParticleCount;
+
+        public final ModConfigSpec.BooleanValue enableGunSoundPatch;
+        public final ModConfigSpec.BooleanValue useBundledGunSoundProfiles;
+        public final ModConfigSpec.IntValue fireSoundDistanceOverride;
+
+        public final ModConfigSpec.BooleanValue enableTargetSoundPatch;
+        public final ModConfigSpec.DoubleValue targetSoundDistanceDivisor;
+
+        public final ModConfigSpec.BooleanValue enableCrawlPatch;
+        public final ModConfigSpec.IntValue crawlCooldownTicks;
+        public final ModConfigSpec.DoubleValue crawlFallDistance;
+
+        public final ModConfigSpec.BooleanValue enableEnhancedBolting;
+        public final ModConfigSpec.BooleanValue preserveBoltOnGunSwap;
+
+        private Common(ModConfigSpec.Builder builder) {
+            builder.push("bullet_impacts");
+            enableBulletImpactPatch = builder
+                    .comment("Apply the configurable bullet impact sound and particle patch.")
+                    .define("enabled", true);
+            enableBulletHitSounds = builder
+                    .comment("Play material-aware sounds when TACZ bullets hit blocks.")
+                    .define("sounds", true);
+            enableBulletHitParticles = builder
+                    .comment("Spawn block fragments when TACZ bullets hit blocks.")
+                    .define("particles", true);
+            enableWaterImpactEffects = builder
+                    .comment("Use splash particles and water impact sounds for water hits.")
+                    .define("water_effects", true);
+            bulletHitSoundVolume = builder
+                    .comment("Volume multiplier for the addon impact sounds.")
+                    .defineInRange("sound_volume", 1.0, 0.0, 4.0);
+            bulletHitParticleCount = builder
+                    .comment("Base impact particle count. Metal hits spawn twice this many sparks.")
+                    .defineInRange("particle_count", 4, 0, 64);
+            builder.pop();
+
+            builder.push("gun_sounds");
+            enableGunSoundPatch = builder
+                    .comment("Apply fire/silencer multipliers to volume and use the optional distance override.")
+                    .define("enabled", true);
+            useBundledGunSoundProfiles = builder
+                    .comment("Apply the historical AWP, Glock 17, M1911, SKS Tactical and UMP45 profiles without replacing TACZ gun JSON files.")
+                    .define("bundled_profiles", true);
+            fireSoundDistanceOverride = builder
+                    .comment("Base unsuppressed gunshot distance. Set to 0 to use TACZ's own common config value.")
+                    .defineInRange("fire_distance_override", 512, 0, 8192);
+            builder.pop();
+
+            builder.push("target_block");
+            enableTargetSoundPatch = builder
+                    .comment("Reduce the volume of target hits.")
+                    .define("quiet_hit_sound", true);
+            targetSoundDistanceDivisor = builder
+                    .comment("TACZ target sound distance is divided by this value before being used as volume.")
+                    .defineInRange("sound_distance_divisor", 64.0, 1.0, 1024.0);
+            builder.pop();
+
+            builder.push("crawl");
+            enableCrawlPatch = builder
+                    .comment("Adjust only crawl cooldown and tolerance for small drops. Use EnableCrawlWithoutGun in TaCZ for unarmed crawling.")
+                    .define("enabled", true);
+            crawlCooldownTicks = builder
+                    .comment("Cooldown between crawl state changes.")
+                    .defineInRange("cooldown_ticks", 4, 0, 40);
+            crawlFallDistance = builder
+                    .comment("Cancel crawling after falling farther than this many blocks.")
+                    .defineInRange("fall_distance", 0.75, 0.0, 16.0);
+            builder.pop();
+
+            builder.push("bolting");
+            enableEnhancedBolting = builder
+                    .comment("Retry failed client bolt synchronization and keep manual-action state stable.")
+                    .define("enabled", true);
+            preserveBoltOnGunSwap = builder
+                    .comment("Continue the active server-side bolt operation using the original ItemStack after a weapon swap.")
+                    .define("preserve_on_gun_swap", true);
+            builder.pop();
+        }
+    }
+
+    public static final class Client {
+        public final ModConfigSpec.BooleanValue reloadCancelsAim;
+        public final ModConfigSpec.BooleanValue muteConfirmations;
+        public final ModConfigSpec.BooleanValue hideHitMarkers;
+        public final ModConfigSpec.BooleanValue hideKillAmount;
+
+        private Client(ModConfigSpec.Builder builder) {
+            builder.push("controls");
+            reloadCancelsAim = builder
+                    .comment("Force ADS exit for all guns on reload. When disabled, respect each gun’s own setting.")
+                    .define("reload_cancels_aim", false);
+            builder.pop();
+
+            builder.push("feedback");
+            muteConfirmations = builder
+                    .comment("Silence shooter-only hit, headshot and kill cues. Keep world impacts and gunshots.")
+                    .define("mute_confirmations", true);
+            hideHitMarkers = builder
+                    .comment("Hide hit, headshot and kill markers without changing the aiming reticle.")
+                    .define("hide_hit_markers", true);
+            hideKillAmount = builder
+                    .comment("Hide the temporary kill counter above the hotbar.")
+                    .define("hide_kill_amount", true);
+            builder.pop();
+        }
+    }
+}

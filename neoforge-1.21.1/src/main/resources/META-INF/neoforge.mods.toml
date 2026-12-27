@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All-Rights-Reserved"
+
+[[mods]]
+modId="tacz_extras"
+version="1.2.0-test.2"
+displayName="TaCZ Extras"
+authors="TheFakeDevs"
+description="SvoCraft gun sounds, impact effects and manual-action fixes for TaCZ on NeoForge."
+
+[[mixins]]
+config="tacz_extras.mixins.json"
+
+[[dependencies.tacz_extras]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tacz_extras]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tacz_extras]]
+modId="tacz"
+type="required"
+versionRange="[1.2.0-hotfix2]"
+ordering="AFTER"
+side="BOTH"
