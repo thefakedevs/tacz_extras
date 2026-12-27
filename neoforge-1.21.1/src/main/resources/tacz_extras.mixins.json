@@ -4,6 +4,9 @@
   "package": "io.github.thefakedevs.taczextras.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "common.DestroyGlassBlockMixin",
+    "common.KineticGlassMixin",
+    "common.GlassEntityHitMixin",
     "common.TargetBlockEntityMixin",
     "common.SoundManagerMixin",
     "common.LivingEntityCrawlMixin",

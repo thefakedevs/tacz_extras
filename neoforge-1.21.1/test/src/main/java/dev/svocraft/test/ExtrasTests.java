@@ -46,6 +46,7 @@ public final class ExtrasTests {
         NeoForge.EVENT_BUS.addListener(this::server);
         NeoForge.EVENT_BUS.addListener(this::volume);
         if (Boolean.getBoolean("svo.arsenal.test")) ArsenalTest.register();
+        if (Boolean.getBoolean("svo.glass.capture")) GlassRange.register();
     }
 
     private static void check(boolean yes, String message) {
@@ -71,6 +72,11 @@ public final class ExtrasTests {
         }
         if (serverTicks < 10 || client.screen != null || client.getOverlay() != null) return;
         int tick = ++clientTicks;
+        if (Boolean.getBoolean("svo.glass.test")) {
+            if (Boolean.getBoolean("svo.glass.capture")) GlassRange.client(client);
+            else if (serverTicks >= 32) client.stop();
+            return;
+        }
         if (tick == 20) clientChecks(client.player);
         SoundTest.tick(client, tick);
         if (tick == 45) FeedbackTest.run(client);
@@ -137,6 +143,11 @@ public final class ExtrasTests {
                 || !p.getGameProfile().getName().equals("SvoPackDemo")) return;
         int tick = ++serverTicks;
         if (tick == 1) p.connection.teleport(.5, -60, .5, 0, 0);
+        if (Boolean.getBoolean("svo.glass.test")) {
+            if (tick == 20) GlassTest.run(p);
+            if (Boolean.getBoolean("svo.glass.capture")) GlassRange.server(p, tick);
+            return;
+        }
         if (tick == 15) serverChecks(p);
         if (tick == 120) {
             check(p.serverLevel().getBlockState(target).getValue(TargetBlock.STAND), "target reset");

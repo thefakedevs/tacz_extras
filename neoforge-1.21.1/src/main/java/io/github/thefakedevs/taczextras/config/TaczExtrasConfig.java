@@ -35,6 +35,8 @@ public final class TaczExtrasConfig {
         public final ModConfigSpec.BooleanValue enableWaterImpactEffects;
         public final ModConfigSpec.DoubleValue bulletHitSoundVolume;
         public final ModConfigSpec.IntValue bulletHitParticleCount;
+        public final ModConfigSpec.BooleanValue glassPenetration;
+        public final ModConfigSpec.DoubleValue glassDamageLoss;
 
         public final ModConfigSpec.BooleanValue enableGunSoundPatch;
         public final ModConfigSpec.BooleanValue useBundledGunSoundProfiles;
@@ -70,6 +72,15 @@ public final class TaczExtrasConfig {
             bulletHitParticleCount = builder
                     .comment("Base impact particle count. Metal hits spawn twice this many sparks.")
                     .defineInRange("particle_count", 4, 0, 64);
+            builder.pop();
+
+            builder.push("glass_penetration");
+            glassPenetration = builder
+                    .comment("Continue non-explosive rounds only through glass actually broken by TaCZ.")
+                    .define("enabled", true);
+            glassDamageLoss = builder
+                    .comment("Fraction of remaining damage lost for each shattered glass block or pane.")
+                    .defineInRange("damage_loss", 0.10, 0.0, 1.0);
             builder.pop();
 
             builder.push("gun_sounds");
