@@ -2,6 +2,7 @@ package io.github.thefakedevs.taczextras;
 
 import io.github.thefakedevs.taczextras.config.TaczExtrasConfig;
 import io.github.thefakedevs.taczextras.gameplay.TracerBroadcast;
+import io.github.thefakedevs.taczextras.gameplay.body.StandingBody;
 import io.github.thefakedevs.taczextras.network.TracerSegments;
 import io.github.thefakedevs.taczextras.registry.ModParticles;
 import io.github.thefakedevs.taczextras.registry.ModSounds;
@@ -20,5 +21,6 @@ public final class TaczExtras {
         TaczExtrasConfig.register(container);
         modBus.addListener(TracerSegments::register);
         NeoForge.EVENT_BUS.addListener(TracerBroadcast::flush);
+        NeoForge.EVENT_BUS.addListener(StandingBody::sampleMotion);
     }
 }
