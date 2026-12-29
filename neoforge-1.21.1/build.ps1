@@ -56,15 +56,17 @@ function Build-ExtrasJar([string]$SourceRoot, [string]$OutputJar) {
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
     Get-FileHash -LiteralPath $OutputJar | Format-List Path,Hash
 }
-$target = "$PSScriptRoot\build\tacz_extras-1.2.0-test.3.1-1.21.1-neoforge.jar"
+$target = "$PSScriptRoot\build\tacz_extras-1.2.0-test.3.2-1.21.1-neoforge.jar"
 Build-ExtrasJar "$PSScriptRoot\src\main" $target
 if ($WithTests) {
     $classpath += $target
     $classpath += (Get-Item -LiteralPath (Join-Path $Libraries 'org\apache\commons\commons-lang3\3.14.0\commons-lang3-3.14.0.jar')).FullName
     $out = New-Item -Force -ItemType Directory -Path "$PSScriptRoot\build\tests"
-    & javac -proc:none --release 21 -encoding UTF-8 -classpath $target -d $out.FullName "$PSScriptRoot\test\sound\ShotProfileTest.java"
+    & javac -proc:none --release 21 -encoding UTF-8 -classpath ($classpath -join ';') -d $out.FullName "$PSScriptRoot\test\sound\ShotProfileTest.java" "$PSScriptRoot\test\tracers\TracerWidthTest.java"
     if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }
     & java -cp "$target;$out" ShotProfileTest
     if ($LASTEXITCODE -ne 0) { throw 'Sound tests failed' }
+    & java -cp "$target;$out" io.github.thefakedevs.taczextras.client.TracerWidthTest
+    if ($LASTEXITCODE -ne 0) { throw 'Tracer width tests failed' }
     Build-ExtrasJar "$PSScriptRoot\test\src\main" "$PSScriptRoot\build\extras-probe.jar"
 }

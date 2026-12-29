@@ -127,20 +127,31 @@ final class TracerTest {
             int width = image.getWidth();
             int height = image.getHeight();
             int bright = 0;
+            int longestHalo = 0;
             for (int y = height / 2 - 12; y <= height / 2 + 12; y++) {
+                int haloRun = 0;
                 for (int x = width * 45 / 100; x < width * 55 / 100; x++) {
                     int color = image.getPixelRGBA(x, y);
                     int r = color & 255;
                     int g = (color >> 8) & 255;
                     int b = (color >> 16) & 255;
                     if (r >= 180 && g >= 140 && r >= g && g - b >= 32) bright++;
+                    // A subpixel rifle core can straddle two rows at 1080p. Require a continuous
+                    // orange ribbon matching the expected blend over the sky just above the shot.
+                    int sky = image.getPixelRGBA(x, y - 6);
+                    boolean halo = r > g && g > b && r - (sky & 255) >= 20
+                            && blends(r, sky & 255, 255)
+                            && blends(g, (sky >> 8) & 255, 127)
+                            && blends(b, (sky >> 16) & 255, 34);
+                    haloRun = halo ? haloRun + 1 : 0;
+                    longestHalo = Math.max(longestHalo, haloRun);
                 }
             }
             if (current == 8) {
                 check(mc.level.getBlockState(new BlockPos(0, -59, 16)).is(Blocks.STONE), "missing test wall");
-                check(bright == 0, "tracer visible through opaque blocks");
+                check(bright == 0 && longestHalo == 0, "tracer visible through opaque blocks");
                 System.out.println("TRACERS PASS opaque wall occludes the tracer");
-            } else if (bright < 5) {
+            } else if (bright < 5 && (current == 6 || longestHalo < 8)) {
                 if (sampledStage != current) {
                     sampledStage = current;
                     image.writeToFile(Path.of("tracer-stage-" + current + ".png"));
@@ -148,8 +159,9 @@ final class TracerTest {
                 return;
             } else {
                 String mode = current == 2 ? "shooter V3" : current == 4 ? "observer V3" : "legacy V2";
-                System.out.printf("TRACERS PASS %s at %d blocks, %dx%d, limit %d FPS, %d visible pixels%n",
-                        mode, RANGE, width, height, mc.options.framerateLimit().get(), bright);
+                System.out.printf("TRACERS PASS %s at %d blocks, %dx%d, limit %d FPS, %d bright pixels, %d consecutive halo pixels%n",
+                        mode, RANGE, width, height, mc.options.framerateLimit().get(), bright, longestHalo);
+                image.writeToFile(Path.of("tracer-visible-" + current + ".png"));
             }
         } catch (IOException e) {
             throw new AssertionError("Saving tracer diagnostic frame", e);
@@ -157,6 +169,11 @@ final class TracerTest {
         TaczExtrasConfig.CLIENT.showShooterTracers.set(current != 2);
         RenderConfig.FIRST_PERSON_BULLET_TRACER_ENABLE.set(current != 2);
         stage = current + 1;
+    }
+
+    private static boolean blends(int actual, int background, int foreground) {
+        // SVD outer ribbon has alpha 120 * 1.1 / 255. Allow sky gradient and framebuffer rounding.
+        return Math.abs(actual - (background + (foreground - background) * (132.0 / 255))) <= 4;
     }
 
     private static void check(boolean yes, String message) {

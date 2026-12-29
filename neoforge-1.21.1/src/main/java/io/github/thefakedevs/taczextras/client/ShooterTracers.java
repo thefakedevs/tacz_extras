@@ -28,7 +28,6 @@ public final class ShooterTracers {
     private static final int MAX_PLAYBACK_DELAY_TICKS = 2;
     private static final double VISIBLE_TICKS = 3.5;
     private static final double FADE_TICKS = 1.5;
-    private static final double ANGULAR_HALF_WIDTH = 0.004;
     private static final LinkedHashMap<Integer, Flight> FLIGHTS = new LinkedHashMap<>(16, 0.75f, true);
     private static ClientLevel level;
     private static long tick;
@@ -42,11 +41,22 @@ public final class ShooterTracers {
         }
     }
 
-    private record Appearance(double length, double width, float opacity) {
-        private static final Appearance STANDARD = new Appearance(16, 0.56, 0.9f);
-        private static final Appearance PELLET = new Appearance(7, 0.49, 0.33f);
-        private static final Appearance HEAVY_RIFLE = new Appearance(19, 0.64, 1.1f);
-        private static final Appearance LIGHT = new Appearance(12, 0.52, 0.63f);
+    // widening interpolates the old and enhanced widths after their respective distance limits.
+    // The core and the glint follow the same profile so a thin rifle trace stays small in a scope.
+    record Appearance(double length, double widthMultiplier, float opacity, double widening) {
+        private static final Appearance STANDARD = new Appearance(16, 0.56, 0.9f, 0.5);
+        private static final Appearance PELLET = new Appearance(7, 0.49, 0.33f, 1);
+        private static final Appearance HEAVY_RIFLE = new Appearance(19, 0.64, 1.1f, 0);
+        private static final Appearance LIGHT = new Appearance(12, 0.52, 0.63f, 0.5);
+
+        double halfWidth(double distance) {
+            double classic = Math.clamp(distance * 0.0015, 0.035, 0.48);
+            double enhanced = Math.max(0.035, distance * 0.004);
+            return (classic + widening * (enhanced - classic)) * widthMultiplier;
+        }
+
+        double coreScale() { return 0.35 + widening * 0.20; }
+        double tipScale() { return 0.60 + widening * 0.15; }
 
         static Appearance forStyle(TracerSegments.Style style) {
             return switch (style) {
@@ -179,7 +189,7 @@ public final class ShooterTracers {
                     for (var piece : TracerGeometry.loadedSpans(span, world::hasChunkAt)) {
                         if (vertices == null) return true;
                         drawSegment(vertices, pose, camera, viewUp, piece.start(), piece.end(),
-                                alpha * appearance.opacity, appearance.width, following == null && piece.end().equals(head));
+                                alpha, appearance, following == null && piece.end().equals(head));
                         rendered = true;
                     }
                 }
@@ -192,21 +202,21 @@ public final class ShooterTracers {
     }
 
     private static void drawSegment(VertexConsumer vertices, Matrix4f pose, Vec3 camera, Vec3 viewUp,
-                                    Vec3 tail, Vec3 head, float alpha, double widthMultiplier, boolean showTip) {
+                                    Vec3 tail, Vec3 head, float fade, Appearance appearance, boolean showTip) {
         Vec3 middle = tail.lerp(head, 0.5);
         double distance = camera.distanceTo(middle);
         Vec3 beam = head.subtract(tail).normalize();
         Vec3 side = beam.cross(camera.subtract(middle));
         if (side.lengthSqr() < 1.0e-8) side = beam.cross(viewUp);
-        double width = Math.max(0.035, distance * ANGULAR_HALF_WIDTH) * widthMultiplier;
-        side = side.normalize().scale(width);
+        side = side.normalize().scale(appearance.halfWidth(distance));
+        float alpha = fade * appearance.opacity;
         Vec3 start = tail.subtract(camera);
         Vec3 end = head.subtract(camera);
         quad(vertices, pose, start, end, side, 255, 127, 34, (int) (120 * alpha));
-        quad(vertices, pose, start, end, side.scale(0.55), 255, 237, 167, (int) (230 * alpha));
+        quad(vertices, pose, start, end, side.scale(appearance.coreScale()), 255, 237, 167, (int) (230 * alpha));
         if (!showTip) return;
         // Keep the head-on glint smaller than the ribbon so it reads as a point in a scope.
-        Vec3 tip = side.scale(0.75);
+        Vec3 tip = side.scale(appearance.tipScale());
         Vec3 across = beam.cross(tip);
         vertex(vertices, pose, end.add(tip), 255, 183, 87, (int) (210 * alpha));
         vertex(vertices, pose, end.add(across), 255, 237, 167, (int) (230 * alpha));
