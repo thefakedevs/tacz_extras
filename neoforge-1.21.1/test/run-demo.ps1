@@ -3,12 +3,17 @@ param(
     [string] $Mods = (Join-Path $Prism 'instances\1.21.1\minecraft\mods'),
     [switch] $Arsenal,
     [switch] $Natural,
-    [switch] $NoSlot
+    [switch] $NoSlot,
+    [switch] $Tracers
 )
 # Isolated demo with no account, saves, options or instance config inherited.
 $ErrorActionPreference = 'Stop'
 $root = (Get-Item "$PSScriptRoot\..").FullName
 $work = "$root\build\demo"
+if ($Tracers) {
+    if ($Arsenal -or $Natural -or $NoSlot) { throw 'Choose just one test suite' }
+    $work = "$root\build\tracers-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+}
 if ($Arsenal) { $work = "$root\build\audit-final" }
 if ($Natural) { $Arsenal=$true; $work = "$root\build\audit-natural" }
 if ($NoSlot) {
@@ -38,7 +43,7 @@ foreach ($mod in $runtime) {
         Copy-Item -LiteralPath $mod.FullName -Destination $dest -Force
     }
 }
-Copy-Item -LiteralPath "$root\build\tacz_extras-1.2.0-test.3-1.21.1-neoforge.jar" -Destination "$work\mods\tacz_extras.jar" -Force
+Copy-Item -LiteralPath "$root\build\tacz_extras-1.2.0-test.3.1-1.21.1-neoforge.jar" -Destination "$work\mods\tacz_extras.jar" -Force
 $vehicles = 'kubejs\data\mcsp\sbw\vehicles'
 $null = New-Item -ItemType Directory -Force "$work\$vehicles"
 foreach ($file in 'm1a2.json','m1a2_sep.json','m1a2_sand.json','m1a2_sep_sand.json') {
@@ -48,7 +53,7 @@ Copy-Item -LiteralPath "$root\build\extras-probe.jar" -Destination "$work\mods\e
 if ($Arsenal) {
     $null=New-Item -ItemType Directory -Force "$work\config"
     Get-ChildItem -LiteralPath "$(Split-Path $Mods)\config" -File -Filter 'tacz*.toml' |Copy-Item -Destination "$work\config" -Force
-    if((Get-FileHash -LiteralPath "$work\mods\tacz_extras.jar").Hash -ne (Get-FileHash -LiteralPath "$Mods\tacz_extras-1.2.0-test.3-1.21.1-neoforge.jar").Hash){throw 'Wrong Extras build'}
+    if((Get-FileHash -LiteralPath "$work\mods\tacz_extras.jar").Hash -ne (Get-FileHash -LiteralPath "$Mods\tacz_extras-1.2.0-test.3.1-1.21.1-neoforge.jar").Hash){throw 'Wrong Extras build'}
 }
 @'
 version:3955
@@ -96,15 +101,33 @@ if ($Arsenal) {
         [IO.File]::WriteAllText($clientConfig,$text,[Text.UTF8Encoding]::new($false))
     }
 }
+if ($Tracers) {
+    $null = New-Item -ItemType Directory -Force "$work\config"
+    Set-Content -LiteralPath "$work\config\fml.toml" -Encoding ASCII -Value 'earlyWindowControl = false'
+    Set-Content -LiteralPath "$work\config\dynamic_fps.json" -Encoding ASCII -Value '{"enabled":false}'
+    (Get-Content -LiteralPath "$work\options.txt") -replace '^renderDistance:3$', 'renderDistance:24' -replace '^maxFps:60$', 'maxFps:30' |
+        Set-Content -LiteralPath "$work\options.txt" -Encoding ASCII
+    $cli[$cli.IndexOf('--width')+1]='1920'
+    $cli[$cli.IndexOf('--height')+1]='1080'
+    $cli=@('-Dsvo.tracers.test=true')+$cli
+}
 $cli | ForEach-Object {'"'+$_.Replace('\','/')+'"'} | Set-Content -LiteralPath "$work\launch.args" -Encoding ASCII
-$proc = Start-Process -FilePath 'java' -ArgumentList '@launch.args' -WorkingDirectory $work -PassThru -WindowStyle Hidden `
+# Keep space for Sodium's NVIDIA command line replacement on Windows.
+$launchArguments = if ($Tracers) { @(('-Dsvo.tracers.launchPadding=' + ('0' * 256)), '@launch.args') } else { '@launch.args' }
+$proc = Start-Process -FilePath 'java' -ArgumentList $launchArguments -WorkingDirectory $work -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput "$work\test.out" -RedirectStandardError "$work\test.err"
 $proc.Id | Set-Content "$work\game.pid"
 Write-Output "Demo $($proc.Id), $($runtime.Count) existing mods. Output in $work"
 if (!$proc.WaitForExit(240000)) {
+    if ($Tracers) { $proc.Kill() }
     throw "Demo $($proc.Id) did not finish in four minutes. See $work\test.out"
 }
 $result = Get-Content -LiteralPath "$work\test.out"
+if ($Tracers) {
+    $result | Where-Object { $_ -cmatch 'TRACERS (PASS|DONE)' }
+    if ($proc.ExitCode -ne 0 -or !($result -cmatch 'TRACERS DONE$')) { throw 'Tracer test failed' }
+    return
+}
 $result | Where-Object { $_ -cmatch '^EXTRAS ' }
 if ($proc.ExitCode -ne 0 -or !($result -cmatch '^EXTRAS DONE ')) { throw 'Demo failed to finish' }
 if ($Arsenal -and !($result -cmatch '^ARSENAL DONE ')) {throw 'No arsenal result'}

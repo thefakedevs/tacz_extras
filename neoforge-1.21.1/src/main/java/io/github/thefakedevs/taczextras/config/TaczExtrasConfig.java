@@ -38,6 +38,7 @@ public final class TaczExtrasConfig {
         public final ModConfigSpec.BooleanValue glassPenetration;
         public final ModConfigSpec.DoubleValue glassDamageLoss;
         public final ModConfigSpec.BooleanValue sendShooterTracers;
+        public final ModConfigSpec.BooleanValue sendObserverTracers;
 
         public final ModConfigSpec.BooleanValue enableGunSoundPatch;
         public final ModConfigSpec.BooleanValue useBundledGunSoundProfiles;
@@ -79,6 +80,9 @@ public final class TaczExtrasConfig {
             sendShooterTracers = builder
                     .comment("Send confirmed tracer segments to their shooter when their client supports them.")
                     .define("send_shooter_tracers", true);
+            sendObserverTracers = builder
+                    .comment("Send confirmed tracer segments to nearby observers when their client supports them.")
+                    .define("send_observer_tracers", true);
             builder.pop();
 
             builder.push("glass_penetration");
@@ -140,6 +144,7 @@ public final class TaczExtrasConfig {
         public final ModConfigSpec.BooleanValue hideHitMarkers;
         public final ModConfigSpec.BooleanValue hideKillAmount;
         public final ModConfigSpec.BooleanValue showShooterTracers;
+        public final ModConfigSpec.BooleanValue showObserverTracers;
         public final ModConfigSpec.BooleanValue showDistantImpacts;
 
         private Client(ModConfigSpec.Builder builder) {
@@ -147,6 +152,9 @@ public final class TaczExtrasConfig {
             showShooterTracers = builder
                     .comment("Use confirmed server segments for your own tracer ammunition when available.")
                     .define("show_shooter_tracers", true);
+            showObserverTracers = builder
+                    .comment("Use confirmed server segments for other shooters' tracer ammunition when available.")
+                    .define("show_observer_tracers", true);
             showDistantImpacts = builder
                     .comment("Show a short dust or spark burst for confirmed dry block hits from 64 to 384 blocks.")
                     .define("show_distant_impacts", true);

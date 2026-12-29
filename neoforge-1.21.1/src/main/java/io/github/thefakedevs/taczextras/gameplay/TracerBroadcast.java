@@ -1,5 +1,6 @@
 package io.github.thefakedevs.taczextras.gameplay;
 
+import io.github.thefakedevs.taczextras.config.TaczExtrasConfig;
 import io.github.thefakedevs.taczextras.network.TracerSegments;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,33 +13,73 @@ import java.util.List;
 import java.util.Map;
 
 public final class TracerBroadcast {
-    private static final double RANGE_SQUARED = TracerSegments.MAX_RANGE * TracerSegments.MAX_RANGE;
+    // Third-person cameras may sit several blocks behind the entity's eye position.
+    private static final double SEND_RANGE = TracerSegments.MAX_RANGE + 8;
+    private static final double RANGE_SQUARED = SEND_RANGE * SEND_RANGE;
     // Both producers and the flush run on the server thread.
-    private static final Map<ServerLevel, Map<ServerPlayer, List<TracerSegments.Segment>>> PENDING = new HashMap<>();
+    private static final Map<ServerLevel, Map<ServerPlayer, Batch>> PENDING = new HashMap<>();
+
+    private record Batch(List<TracerSegments.Segment> own, List<TracerSegments.Segment> observed) {
+        Batch() { this(new ArrayList<>(), new ArrayList<>()); }
+
+        void add(TracerSegments.Segment segment) {
+            var list = segment.ownShot() ? own : observed;
+            if (list.size() < TracerSegments.MAX_SEGMENTS) list.add(segment);
+        }
+
+        List<TracerSegments.Segment> forNearbyChannel() {
+            int count = Math.min(observed.size(), TracerSegments.MAX_SEGMENTS - own.size());
+            if (count == 0) return own;
+            var combined = new ArrayList<TracerSegments.Segment>(own.size() + count);
+            combined.addAll(own);
+            combined.addAll(observed.subList(0, count));
+            return combined;
+        }
+    }
 
     private TracerBroadcast() {}
 
-    public static boolean supported(ServerPlayer player) {
-        return player.connection != null && !player.hasDisconnected() && player.connection.hasChannel(TracerSegments.TYPE);
+    private static boolean connected(ServerPlayer player) {
+        return player.connection != null && player.connection.isAcceptingMessages();
     }
 
-    public static void queue(ServerPlayer player, TracerSegments.Segment segment) {
-        if (player.distanceToSqr(segment.start()) > RANGE_SQUARED) return;
-
-        var players = PENDING.computeIfAbsent(player.serverLevel(), level -> new HashMap<>());
-        var segments = players.computeIfAbsent(player, owner -> new ArrayList<>());
-        if (segments.size() < TracerSegments.MAX_SEGMENTS) {
-            segments.add(segment);
+    public static void queue(ServerLevel level, ServerPlayer shooter, TracerSegments.Segment segment) {
+        boolean sendOwn = TaczExtrasConfig.COMMON.sendShooterTracers.get();
+        boolean sendObserved = TaczExtrasConfig.COMMON.sendObserverTracers.get();
+        if (sendOwn && shooter != null && connected(shooter)
+                && (shooter.connection.hasChannel(TracerSegments.Nearby.TYPE)
+                    || shooter.connection.hasChannel(TracerSegments.TYPE))) {
+            queueFor(level, shooter, segment);
         }
+        if (!sendObserved) return;
+        var observed = new TracerSegments.Segment(segment.entityId(), segment.step(), segment.start(), segment.end(),
+                segment.style(), 0, false);
+        for (ServerPlayer observer : level.players()) {
+            if (observer != shooter && connected(observer) && observer.connection.hasChannel(TracerSegments.Nearby.TYPE)) {
+                queueFor(level, observer, observed);
+            }
+        }
+    }
+
+    private static void queueFor(ServerLevel level, ServerPlayer player, TracerSegments.Segment segment) {
+        if (TracerGeometry.distanceSquared(player.getCamera().getEyePosition(), segment.start(), segment.end())
+                > RANGE_SQUARED) return;
+        PENDING.computeIfAbsent(level, key -> new HashMap<>())
+                .computeIfAbsent(player, key -> new Batch()).add(segment);
     }
 
     public static void flush(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         var players = PENDING.remove(level);
         if (players == null) return;
-        players.forEach((player, segments) -> {
-            if (player.serverLevel() == level && supported(player)) {
-                PacketDistributor.sendToPlayer(player, new TracerSegments(level.dimension().location(), segments));
+        players.forEach((player, batch) -> {
+            if (player.serverLevel() != level || !connected(player)) return;
+            var dimension = level.dimension().location();
+            if (player.connection.hasChannel(TracerSegments.Nearby.TYPE)) {
+                PacketDistributor.sendToPlayer(player, new TracerSegments.Nearby(
+                        new TracerSegments(dimension, batch.forNearbyChannel())));
+            } else if (!batch.own().isEmpty() && player.connection.hasChannel(TracerSegments.TYPE)) {
+                PacketDistributor.sendToPlayer(player, new TracerSegments(dimension, batch.own()));
             }
         });
     }

@@ -57,7 +57,7 @@ function Build-ExtrasJar([string]$SourceRoot, [string]$OutputJar) {
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
     Get-FileHash -LiteralPath $OutputJar | Format-List Path,Hash
 }
-$target = "$root\build\tacz_extras-1.2.0-test.3-1.21.1-neoforge.jar"
+$target = "$root\build\tacz_extras-1.2.0-test.3.1-1.21.1-neoforge.jar"
 $classpath += $target
 $classpath += (Get-Item -LiteralPath (Join-Path $Libraries 'org\apache\commons\commons-lang3\3.14.0\commons-lang3-3.14.0.jar')).FullName
 Build-ExtrasJar "$root\test\src\main" "$root\build\extras-probe.jar"

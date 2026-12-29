@@ -42,6 +42,7 @@ public final class ExtrasTests {
 
     public ExtrasTests() {
         if (!Boolean.getBoolean("svo.extras.test")) return;
+        if (Boolean.getBoolean("svo.tracers.test")) TracerTest.register();
         NeoForge.EVENT_BUS.addListener(this::client);
         NeoForge.EVENT_BUS.addListener(this::server);
         NeoForge.EVENT_BUS.addListener(this::volume);
@@ -72,6 +73,10 @@ public final class ExtrasTests {
         }
         if (serverTicks < 10 || client.screen != null || client.getOverlay() != null) return;
         int tick = ++clientTicks;
+        if (Boolean.getBoolean("svo.tracers.test")) {
+            TracerTest.client(client, tick);
+            return;
+        }
         if (Boolean.getBoolean("svo.glass.test")) {
             if (Boolean.getBoolean("svo.glass.capture")) GlassRange.client(client);
             else if (serverTicks >= 32) client.stop();
@@ -143,6 +148,10 @@ public final class ExtrasTests {
                 || !p.getGameProfile().getName().equals("SvoPackDemo")) return;
         int tick = ++serverTicks;
         if (tick == 1) p.connection.teleport(.5, -60, .5, 0, 0);
+        if (Boolean.getBoolean("svo.tracers.test")) {
+            TracerTest.server(p, tick);
+            return;
+        }
         if (Boolean.getBoolean("svo.glass.test")) {
             if (tick == 20) GlassTest.run(p);
             if (Boolean.getBoolean("svo.glass.capture")) GlassRange.server(p, tick);

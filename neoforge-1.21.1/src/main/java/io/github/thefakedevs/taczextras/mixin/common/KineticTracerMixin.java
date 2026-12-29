@@ -8,6 +8,7 @@ import com.tacz.guns.util.TacHitResult;
 import io.github.thefakedevs.taczextras.config.TaczExtrasConfig;
 import io.github.thefakedevs.taczextras.gameplay.TracerBroadcast;
 import io.github.thefakedevs.taczextras.network.TracerSegments;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -57,18 +58,19 @@ abstract class KineticTracerMixin {
         move.call(bullet, x, y, z);
 
         // TaCZ still moves the entity for the rest of the tick after discarding it on impact.
-        if (bullet.level().isClientSide() || explosion || !bullet.isTracerAmmo()) return;
+        if (!(bullet.level() instanceof ServerLevel level) || explosion || !bullet.isTracerAmmo()
+                || !(TaczExtrasConfig.COMMON.sendShooterTracers.get()
+                    || TaczExtrasConfig.COMMON.sendObserverTracers.get())) return;
         Vec3 end = bullet.isRemoved() ? terminal : bullet.position();
         if (end == null || start.distanceToSqr(end) < 1.0e-12) return;
         double trim = taczExtras$muzzleRemaining;
         if (trim > 0) taczExtras$muzzleRemaining = Math.max(0, trim - start.distanceTo(end));
 
-        if (!TaczExtrasConfig.COMMON.sendShooterTracers.get()
-                || !(bullet.getOwner() instanceof ServerPlayer player) || player.level() != bullet.level()
-                || !TracerBroadcast.supported(player)) return;
+        ServerPlayer shooter = bullet.getOwner() instanceof ServerPlayer player && player.serverLevel() == level
+                ? player : null;
         if (taczExtras$style == null) taczExtras$style = taczExtras$classifyTracer(bullet);
-        TracerBroadcast.queue(player, new TracerSegments.Segment(bullet.getId(), bullet.tickCount, start, end,
-                taczExtras$style, trim));
+        TracerBroadcast.queue(level, shooter, new TracerSegments.Segment(bullet.getId(), bullet.tickCount, start, end,
+                taczExtras$style, trim, true));
     }
 
     @Unique
