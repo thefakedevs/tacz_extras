@@ -56,7 +56,7 @@ function Build-ExtrasJar([string]$SourceRoot, [string]$OutputJar) {
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
     Get-FileHash -LiteralPath $OutputJar | Format-List Path,Hash
 }
-$target = "$PSScriptRoot\build\tacz_extras-1.2.0-test.2-1.21.1-neoforge.jar"
+$target = "$PSScriptRoot\build\tacz_extras-1.2.0-test.3-1.21.1-neoforge.jar"
 Build-ExtrasJar "$PSScriptRoot\src\main" $target
 if ($WithTests) {
     $classpath += $target

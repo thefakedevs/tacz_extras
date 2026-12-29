@@ -38,7 +38,7 @@ foreach ($mod in $runtime) {
         Copy-Item -LiteralPath $mod.FullName -Destination $dest -Force
     }
 }
-Copy-Item -LiteralPath "$root\build\tacz_extras-1.2.0-test.2-1.21.1-neoforge.jar" -Destination "$work\mods\tacz_extras.jar" -Force
+Copy-Item -LiteralPath "$root\build\tacz_extras-1.2.0-test.3-1.21.1-neoforge.jar" -Destination "$work\mods\tacz_extras.jar" -Force
 $vehicles = 'kubejs\data\mcsp\sbw\vehicles'
 $null = New-Item -ItemType Directory -Force "$work\$vehicles"
 foreach ($file in 'm1a2.json','m1a2_sep.json','m1a2_sand.json','m1a2_sep_sand.json') {
@@ -48,7 +48,7 @@ Copy-Item -LiteralPath "$root\build\extras-probe.jar" -Destination "$work\mods\e
 if ($Arsenal) {
     $null=New-Item -ItemType Directory -Force "$work\config"
     Get-ChildItem -LiteralPath "$(Split-Path $Mods)\config" -File -Filter 'tacz*.toml' |Copy-Item -Destination "$work\config" -Force
-    if((Get-FileHash -LiteralPath "$work\mods\tacz_extras.jar").Hash -ne (Get-FileHash -LiteralPath "$Mods\tacz_extras-1.2.0-test.2-1.21.1-neoforge.jar").Hash){throw 'Wrong Extras build'}
+    if((Get-FileHash -LiteralPath "$work\mods\tacz_extras.jar").Hash -ne (Get-FileHash -LiteralPath "$Mods\tacz_extras-1.2.0-test.3-1.21.1-neoforge.jar").Hash){throw 'Wrong Extras build'}
 }
 @'
 version:3955

@@ -2,7 +2,9 @@
 
 Скачать JAR · Результаты проверок · Что делал прежний Extras
 
-Версия **1.2.0-test.2** для Java 21, NeoForge 21.1.268 и TaCZ 1.2.0-hotfix2. Это локальный порт TheFakeDevs для SvoCraft. Исходная версия — [bc4ec4a](https://github.com/thefakedevs/tacz_extras/tree/bc4ec4a09222846cf9795db92f91e696d41fe99b) с учётом [изменений 1.1.2](https://modrinth.com/mod/tacz-extras/version/JlCnimD8). Сохранены оригинальные ресурсы и лицензия All-Rights-Reserved.
+Версия **1.2.0-test.3** для Java 21, NeoForge 21.1.268 и TaCZ 1.2.0-hotfix2. Это локальный порт TheFakeDevs для SvoCraft. Исходная версия — [bc4ec4a](https://github.com/thefakedevs/tacz_extras/tree/bc4ec4a09222846cf9795db92f91e696d41fe99b) с учётом [изменений 1.1.2](https://modrinth.com/mod/tacz-extras/version/JlCnimD8). Сохранены оригинальные ресурсы и лицензия All-Rights-Reserved.
+
+Стрелок видит свои трассеры по подтверждённым сервером отрезкам полёта, начиная в восьми блоках от точки выстрела. Для дробинок используется короткий тусклый след. Дальний сноп появляется в точке подтверждённого попадания, расширяется и постепенно рассеивается. Серверный переключатель `tracers.send_shooter_tracers` и клиентские `ballistics.show_shooter_tracers` и `ballistics.show_distant_impacts` по умолчанию включены.
 
 ## Стрельба через стекло
 

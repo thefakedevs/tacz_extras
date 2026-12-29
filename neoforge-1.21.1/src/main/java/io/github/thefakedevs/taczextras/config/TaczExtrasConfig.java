@@ -37,6 +37,7 @@ public final class TaczExtrasConfig {
         public final ModConfigSpec.IntValue bulletHitParticleCount;
         public final ModConfigSpec.BooleanValue glassPenetration;
         public final ModConfigSpec.DoubleValue glassDamageLoss;
+        public final ModConfigSpec.BooleanValue sendShooterTracers;
 
         public final ModConfigSpec.BooleanValue enableGunSoundPatch;
         public final ModConfigSpec.BooleanValue useBundledGunSoundProfiles;
@@ -72,6 +73,12 @@ public final class TaczExtrasConfig {
             bulletHitParticleCount = builder
                     .comment("Base impact particle count. Metal hits spawn twice this many sparks.")
                     .defineInRange("particle_count", 4, 0, 64);
+            builder.pop();
+
+            builder.push("tracers");
+            sendShooterTracers = builder
+                    .comment("Send confirmed tracer segments to their shooter when their client supports them.")
+                    .define("send_shooter_tracers", true);
             builder.pop();
 
             builder.push("glass_penetration");
@@ -132,8 +139,19 @@ public final class TaczExtrasConfig {
         public final ModConfigSpec.BooleanValue muteConfirmations;
         public final ModConfigSpec.BooleanValue hideHitMarkers;
         public final ModConfigSpec.BooleanValue hideKillAmount;
+        public final ModConfigSpec.BooleanValue showShooterTracers;
+        public final ModConfigSpec.BooleanValue showDistantImpacts;
 
         private Client(ModConfigSpec.Builder builder) {
+            builder.push("ballistics");
+            showShooterTracers = builder
+                    .comment("Use confirmed server segments for your own tracer ammunition when available.")
+                    .define("show_shooter_tracers", true);
+            showDistantImpacts = builder
+                    .comment("Show a short dust or spark burst for confirmed dry block hits from 64 to 384 blocks.")
+                    .define("show_distant_impacts", true);
+            builder.pop();
+
             builder.push("controls");
             reloadCancelsAim = builder
                     .comment("Force ADS exit for all guns on reload. When disabled, respect each gun’s own setting.")

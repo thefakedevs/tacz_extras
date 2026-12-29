@@ -6,6 +6,7 @@
   "mixins": [
     "common.DestroyGlassBlockMixin",
     "common.KineticGlassMixin",
+    "common.KineticTracerMixin",
     "common.GlassEntityHitMixin",
     "common.TargetBlockEntityMixin",
     "common.SoundManagerMixin",
@@ -17,6 +18,7 @@
   "client": [
     "client.HitBlockEffectHandlerMixin",
     "client.HitSurfaceParticleSpawnerMixin",
+    "client.BulletTracerRendererMixin",
     "client.SoundPlayManagerMixin",
     "client.RenderCrosshairEventMixin",
     "client.KillAmountOverlayMixin",
