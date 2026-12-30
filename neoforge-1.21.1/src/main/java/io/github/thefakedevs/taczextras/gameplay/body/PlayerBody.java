@@ -38,7 +38,8 @@ public final class PlayerBody {
     public float yaw() { return yaw; }
     public float scale() { return scale; }
     public Stance stance() { return stance; }
-    public boolean standing() { return frame instanceof StandingBody.Frame; }
+    public boolean standing() { return frame instanceof StandingBody.Frame f && !f.crouching(); }
+    public boolean crouching() { return frame instanceof StandingBody.Frame f && f.crouching(); }
 
     // Both mods remember every player's pose each tick. Build animated cuboids only if
     // this particular historical sample is actually queried. The frame holds no player reference.
@@ -176,8 +177,13 @@ public final class PlayerBody {
         return TaczExtrasConfig.SERVER_SPEC.isLoaded() && TaczExtrasConfig.STANDING_BODY.get();
     }
 
+    public static boolean crouchingEnabled() {
+        return TaczExtrasConfig.SERVER_SPEC.isLoaded() && TaczExtrasConfig.CROUCHING_BODY.get();
+    }
+
     public boolean enabled() {
-        return standing() ? standingEnabled() : proneEnabled();
+        if (frame instanceof StandingBody.Frame f) return f.crouching() ? crouchingEnabled() : standingEnabled();
+        return proneEnabled();
     }
 
     // PlayerRevive marks the knock-out immediately, before its next pose update.
@@ -269,8 +275,10 @@ public final class PlayerBody {
     }
 
     public static PlayerBody forHits(Player player, float partialTick) {
-        if (player.getPose() != Pose.STANDING || downed(player)) return prone(player, partialTick);
-        if (!standingEnabled() || player.isPassenger() || player.isSpectator() || !player.isAlive()
+        Pose pose = player.getPose();
+        if (downed(player) || (pose != Pose.STANDING && pose != Pose.CROUCHING)) return prone(player, partialTick);
+        if (pose == Pose.CROUCHING ? !crouchingEnabled() : !standingEnabled()) return null;
+        if (player.isPassenger() || player.isSpectator() || !player.isAlive()
                 || player.isSwimming() || player.isFallFlying() || player.isAutoSpinAttack()
                 || (player.noPhysics && (!player.level().isClientSide || player.isLocalPlayer()))) return null;
         return StandingBody.create(player, stance(player), partialTick);

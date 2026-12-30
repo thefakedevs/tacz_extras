@@ -245,12 +245,16 @@ final class ProneChecks {
 
         // Aiming, inspecting the bullet shapes and turning do not change the player's pose or footprint.
         // PlayerRevive's first server tick can still have an upright vanilla box.
+        boolean crouching = p.getPose() == Pose.CROUCHING;
         int roof = p.getPose() == Pose.STANDING ? 2 : 1;
-        check(p.getBoundingBox().getYsize() <= roof, "vanilla height fits tunnel");
+        var ceiling = crouching ? Blocks.STONE_SLAB.defaultBlockState().setValue(
+                net.minecraft.world.level.block.SlabBlock.TYPE,
+                net.minecraft.world.level.block.state.properties.SlabType.TOP) : stone;
+        check(p.getBoundingBox().getYsize() <= (crouching ? 1.5 : roof), "vanilla height fits tunnel");
         for (int i = -2; i <= 2; i++) {
             world.setBlockAndUpdate(base.offset(1,0,i), stone);
             world.setBlockAndUpdate(base.offset(-1,0,i), stone);
-            world.setBlockAndUpdate(base.offset(0,roof,i), stone);
+            world.setBlockAndUpdate(base.offset(0,roof,i), ceiling);
         }
         for (float yaw : new float[]{0, 45, 90, 135, 180, -135, -90, -45, 0}) {
             p.setYRot(yaw);
@@ -366,8 +370,7 @@ final class ProneChecks {
             var old = BodyTrace.forShot(p, box);
             test.check(old != null && old.standing() && old.stance() == shape.stance(), "standing history");
         }
-        p.setPose(Pose.CROUCHING);
-        test.check(PlayerBody.forHits(p) == null, "crouch unchanged");
+        new ProneChecks(p).crouching(name);
         p.setPose(Pose.STANDING);
         var flag = TaczExtrasConfig.STANDING_BODY;
         try {
@@ -391,6 +394,110 @@ final class ProneChecks {
         }
         test.wallContacts();
         System.out.println("PRONE PASS " + name + " checks=" + test.count + " TaCZ+SBW");
+    }
+
+    private void crouching(String name) {
+        p.setPose(Pose.CROUCHING);
+        p.setOldPosAndRot();
+        var body = PlayerBody.forHits(p);
+        check(body != null && body.crouching() && !body.standing() && !PlayerBody.isProne(p),
+                name + " crouching");
+        close(p.getBoundingBox().getYsize(), 1.5, "original 1.5 clearance");
+        close(p.getEyeHeight(), 1.27, "original crouch eye height");
+        boolean gun = body.stance() == PlayerBody.Stance.PISTOL || body.stance() == PlayerBody.Stance.RIFLE;
+        double headY = gun ? 1.38 : 1.27;
+        double legZ = gun ? -.115 : -.235;
+        double chestZ = gun ? .03 : -.17;
+        for (float yaw : new float[]{0,45,90,135,180,-135,-90,-45,17,-179}) {
+            p.yBodyRot = p.yHeadRot = yaw;
+            ray("crouch head", point(0,headY,-2),point(0,headY,2),HEAD);
+            ray("crouch chest", point(0,.84,-2),point(0,.84,2),TORSO);
+            ray("crouch left shin", point(.12,.22,-2),point(.12,.22,2),LEG);
+            ray("crouch right shin", point(-.12,.22,-2),point(-.12,.22,2),LEG);
+            // A TaCZ head visibly rises above the 1.5-block vanilla box.
+            ray("crouch crown",point(0,1.56,-2),point(0,1.56,2),gun ? HEAD : null);
+            ray("crouch above head",point(0,1.66,-2),point(0,1.66,2),null);
+            ray("crouch beside head",point(.275,headY,-2),point(.275,headY,2),null);
+            ray("crouch outside feet",point(.29,.2,-2),point(.29,.2,2),null);
+            ray("short of crouch chest",point(0,.84,-2),point(0,.84,-.7),null);
+            if (body.stance()==PlayerBody.Stance.FREE) {
+                ray("crouch arm",point(-.34,.83,-2),point(-.34,.83,2),ARM);
+            } else {
+                double y = body.stance()==PlayerBody.Stance.SBW ? .81 : .925;
+                ray("crouch raised arm",point(-2,y,.39),point(2,y,.39),ARM);
+            }
+        }
+        p.yBodyRot = p.yHeadRot = 0;
+        fire("crouch crown",1.56,.075,false,gun ? HEAD : null);
+        fireSbw("crouch crown",1.56,.075,false,gun ? HEAD : null);
+        fire("crouch head",headY,0,false,HEAD);
+        fire("crouch torso",.84,chestZ,false,TORSO);
+        fire("crouch leg",.27,legZ,false,LEG);
+        fire("crouch cover",headY,0,true,null);
+        fireSbw("crouch head",headY,0,false,HEAD);
+        fireSbw("crouch torso",.84,chestZ,false,TORSO);
+        fireSbw("crouch leg",.27,legZ,false,LEG);
+        fireSbw("crouch cover",headY,0,true,null);
+        if (p instanceof net.neoforged.neoforge.common.util.FakePlayer) checkArmWidths();
+        var vanilla = p.getBoundingBox();
+        HitboxHelper.onPlayerTick(p);
+        com.atsuishio.superbwarfare.tools.HitboxHelper.INSTANCE.onPlayerTick(p);
+        var samples = List.of(HitboxHelper.getFixedBoundingBox(p,p),
+                com.atsuishio.superbwarfare.tools.HitboxHelper.getBoundingBox(p,0));
+        p.setPose(Pose.STANDING);
+        check(BodyTrace.forShot(p, vanilla) == null, "never apply standing to old crouch height");
+        for (var box : samples) {
+            var old = BodyTrace.forShot(p,box.expandTowards(0,.0625,0).move(.12,0,-.2));
+            check(old != null && old.crouching() && old.stance()==body.stance(), "crouch history");
+        }
+        var upright = p.getBoundingBox();
+        p.setPose(Pose.CROUCHING);
+        check(BodyTrace.forShot(p,upright)==null,"never apply crouch to old standing height");
+        var flag = TaczExtrasConfig.CROUCHING_BODY;
+        try {
+            flag.set(false);
+            check(PlayerBody.forHits(p)==null && BodyTrace.remember(vanilla,p)==vanilla, "crouch switch");
+            check(BodyTrace.forShot(p,samples.getFirst())==null, "disabled historical crouch");
+            var from=point(.28,1.35,-2);
+            var to=point(.28,1.35,2);
+            kinetic.setPos(from);
+            kinetic.setDeltaMovement(to.subtract(from));
+            check(EntityUtil.findEntityOnPath(kinetic,from,to)!=null, "stock TaCZ crouch restored");
+            check(bullet.getHitResult(p,from,to)!=null, "stock SBW crouch restored");
+            p.setPose(Pose.STANDING);
+            check(PlayerBody.forHits(p).standing(), "standing remains active");
+            p.setPose(Pose.SWIMMING);
+            check(PlayerBody.isProne(p), "prone remains active");
+        } finally {
+            flag.set(true);
+            p.setPose(Pose.CROUCHING);
+        }
+        wallContacts();
+        p.setPose(Pose.STANDING);
+        System.out.println("PRONE PASS " + name.replace("standing","crouching") + " checks=" + count + " TaCZ+SBW");
+    }
+
+    private void checkArmWidths() {
+        var properties = p.getGameProfile().getProperties();
+        var old = List.copyOf(properties.get("textures"));
+        try {
+            for (int pixels : new int[]{3,4,3}) {
+                String skin = pixels == 3 ? "{\"metadata\":{\"model\":\"slim\"}}" : "{}";
+                String data = "{\"textures\":{\"SKIN\":" + skin + "}}";
+                var raw = java.util.Base64.getEncoder().encodeToString(data.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                properties.removeAll("textures");
+                properties.put("textures", new com.mojang.authlib.properties.Property("textures",raw));
+                var boxes = PlayerBody.forHits(p).boxes();
+                for (int i=2;i<=3;i++) close(boxes.get(i).bounds.getXsize(),pixels*.9375/16,"arm width");
+            }
+            properties.removeAll("textures");
+            properties.put("textures",new com.mojang.authlib.properties.Property("textures","!"));
+            int standard = Math.floorMod(p.getUUID().hashCode(),18)<9 ? 3 : 4;
+            close(PlayerBody.forHits(p).boxes().get(2).bounds.getXsize(),standard*.9375/16,"invalid profile fallback");
+        } finally {
+            properties.removeAll("textures");
+            properties.putAll("textures",old);
+        }
     }
 
     static void compatibility(ServerPlayer p) {

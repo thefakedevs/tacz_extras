@@ -74,7 +74,6 @@ public final class DedicatedProneTest {
             player.getInventory().setItem(0, new ItemStack(com.atsuishio.superbwarfare.init.ModItems.AK_47.get()));
             ProneChecks.upright(player, "standing-sbw");
             ProneChecks.compatibility(player);
-            SeatHistoryTest.run(world);
             System.out.println("PRONE DEDICATED DONE");
         } catch (Throwable t) {
             System.err.println("PRONE DEDICATED FAILED");

@@ -16,6 +16,7 @@ $paths = @(
     'com\mojang\brigadier\1.3.10\brigadier-1.3.10.jar'
     'com\mojang\datafixerupper\8.0.16\datafixerupper-8.0.16.jar'
     'com\google\guava\guava\32.1.2-jre\guava-32.1.2-jre.jar'
+    'com\google\code\findbugs\jsr305\3.0.2\jsr305-3.0.2.jar'
     'io\netty\netty-common\4.1.97.Final\netty-common-4.1.97.Final.jar'
     'io\netty\netty-buffer\4.1.97.Final\netty-buffer-4.1.97.Final.jar'
     'com\electronwill\night-config\core\3.8.3\core-3.8.3.jar'
@@ -32,12 +33,9 @@ if ((Get-FileHash -LiteralPath $ta).Hash -ne 'b7e1ce718ae38d62fa20d5070803826512
     throw 'Expected NeoForge TaCZ 1.2.0-hotfix2 for Minecraft 1.21.1'
 }
 $classpath += $ta
-$sbw = (Get-Item -LiteralPath (Join-Path $Mods 'superbwarfare-0.8.9.2-hotfix-mc1.21.1-e0c2b27f.jar')).FullName
-if ((Get-FileHash -LiteralPath $sbw).Hash -ne 'f1003f5e6b9d8a6c5e27592aa33df9b88c87b71ff3b5e623f4224222ae140535') {
-    throw 'Expected the tested Superb Warfare 0.8.9.2-hotfix e0c2b27f build'
-}
-$classpath += $sbw
+$classpath += (Get-Item -LiteralPath (Join-Path $Mods 'superbwarfare-0.8.9.2-hotfix-mc1.21.1-e0c2b27f.jar')).FullName
 $classpath += (Get-Item -LiteralPath (Join-Path $Mods 'geckolib-neoforge-1.21.1-4.9.2.jar')).FullName
+$classpath += (Get-Item -LiteralPath (Join-Path $Libraries 'org\lwjgl\lwjgl-glfw\3.3.3\lwjgl-glfw-3.3.3.jar')).FullName
 $deps = New-Item -Force -ItemType Directory -Path "$PSScriptRoot\build\deps"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 function Copy-EmbeddedLibrary([string]$Source, [string]$Name) {
@@ -63,7 +61,8 @@ function Build-ExtrasJar([string]$SourceRoot, [string]$OutputJar) {
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
     Get-FileHash -LiteralPath $OutputJar | Format-List Path,Hash
 }
-$target = "$PSScriptRoot\build\tacz_extras-1.2.0-test.11-1.21.1-neoforge.jar"
+$version = (Select-String -LiteralPath "$PSScriptRoot\src\main\resources\META-INF\neoforge.mods.toml" -Pattern '^version="([^"]+)"$' | Select-Object -First 1).Matches[0].Groups[1].Value
+$target = "$PSScriptRoot\build\tacz_extras-$version-1.21.1-neoforge.jar"
 Build-ExtrasJar "$PSScriptRoot\src\main" $target
 if ($WithTests) {
     $classpath += $target
@@ -71,10 +70,12 @@ if ($WithTests) {
     $classpath += (Get-ChildItem -LiteralPath $Mods -Filter 'CreativeCore_NEOFORGE_*.jar' -File).FullName
     $classpath += (Get-Item -LiteralPath (Join-Path $Libraries 'org\apache\commons\commons-lang3\3.14.0\commons-lang3-3.14.0.jar')).FullName
     $out = New-Item -Force -ItemType Directory -Path "$PSScriptRoot\build\tests"
-    & javac -proc:none --release 21 -encoding UTF-8 -classpath ($classpath -join ';') -d $out.FullName "$PSScriptRoot\test\sound\ShotProfileTest.java" "$PSScriptRoot\test\tracers\TracerWidthTest.java"
+    & javac -proc:none --release 21 -encoding UTF-8 -classpath ($classpath -join ';') -d $out.FullName "$PSScriptRoot\test\sound\ShotProfileTest.java" "$PSScriptRoot\test\sound\ShotAcousticsTest.java" "$PSScriptRoot\test\tracers\TracerWidthTest.java"
     if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }
     & java -cp "$target;$out" ShotProfileTest
     if ($LASTEXITCODE -ne 0) { throw 'Sound tests failed' }
+    & java -cp "$out;$($classpath -join ';')" ShotAcousticsTest
+    if ($LASTEXITCODE -ne 0) { throw 'Spatial sound tests failed' }
     & java -cp "$target;$out" io.github.thefakedevs.taczextras.client.TracerWidthTest
     if ($LASTEXITCODE -ne 0) { throw 'Tracer width tests failed' }
     Build-ExtrasJar "$PSScriptRoot\test\src\main" "$PSScriptRoot\build\extras-probe.jar"

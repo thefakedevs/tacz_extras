@@ -1,0 +1,6 @@
+{
+  "namespace": "tacz_extras",
+  "dependencies": {
+    "minecraft": "[1.21.1]"
+  }
+}

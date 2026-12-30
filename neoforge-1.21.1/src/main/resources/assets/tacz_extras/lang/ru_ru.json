@@ -1,4 +1,9 @@
 {
   "subtitle.tacz_extras.bullet_hit": "Попадание пули",
-  "subtitle.tacz_extras.bullet_hit_water": "Пуля попадает в воду"
+  "subtitle.tacz_extras.bullet_hit_water": "Пуля попадает в воду",
+  "key.categories.tacz_extras": "TaCZ Extras",
+  "key.tacz_extras.underbarrel": "Выстрел из подствольника",
+  "key.tacz_extras.underbarrel.reload": "Зарядить подствольник",
+  "attachment.tacz_extras.gp25": "ГП-25",
+  "attachment.tacz_extras.m203": "M203"
 }

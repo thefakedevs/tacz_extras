@@ -16,6 +16,7 @@ import java.util.Optional;
 
 public final class ImpactDustParticle extends TextureSheetParticle {
     private static final Optional<ParticleGroup> DUST_GROUP = Optional.of(new ParticleGroup(240));
+    private float initialAlpha = 0.80f;
     private static final ResourceLocation[] SPRITES = {
             ResourceLocation.withDefaultNamespace("big_smoke_3"),
             ResourceLocation.withDefaultNamespace("big_smoke_5"),
@@ -49,7 +50,7 @@ public final class ImpactDustParticle extends TextureSheetParticle {
 
     @Override public void render(VertexConsumer consumer, Camera camera, float partialTick) {
         float fade = Mth.clamp((progress(partialTick) - 0.14f) / 0.86f, 0, 1);
-        setAlpha(0.80f * (1 - fade) * (1 - fade));
+        setAlpha(initialAlpha * (1 - fade) * (1 - fade));
         super.render(consumer, camera, partialTick);
     }
 
@@ -64,6 +65,17 @@ public final class ImpactDustParticle extends TextureSheetParticle {
     public static void spawn(Minecraft client, ClientLevel level, Vec3 origin, Vec3 velocity, float scale, float tint) {
         if (client.getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES) instanceof TextureAtlas atlas) {
             client.particleEngine.add(new ImpactDustParticle(level, origin, velocity, atlas, scale, tint));
+        }
+    }
+
+    public static void spawnMuzzleSmoke(Minecraft client, Vec3 origin, Vec3 velocity) {
+        if (client.level != null
+                && client.getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES) instanceof TextureAtlas atlas) {
+            var puff = new ImpactDustParticle(client.level, origin, velocity, atlas, .18f, .84f);
+            puff.initialAlpha = .32f;
+            puff.lifetime = 8;
+            puff.hasPhysics = false;
+            client.particleEngine.add(puff);
         }
     }
 }

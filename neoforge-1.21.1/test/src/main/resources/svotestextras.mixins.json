@@ -7,6 +7,15 @@
     "PacketSoundProbeMixin"
   ],
   "client": [
+    "HiddenWindow",
+    "InMemoryMouse",
+    "CrouchCamera",
+    "CrouchMeasure",
+    "ProneCamera",
+    "ProneMeasure",
+    "GrenadeDrawProbe",
+    "M79RoundDrawProbe",
+    "MouseGrabAccessor",
     "LocalSoundProbeMixin",
     "CrosshairProbe",
     "KillAmountProbe",

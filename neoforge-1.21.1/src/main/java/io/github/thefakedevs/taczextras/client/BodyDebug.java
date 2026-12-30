@@ -30,6 +30,13 @@ public final class BodyDebug {
         var stack = event.getPoseStack();
         var buffer = event.getMultiBufferSource().getBuffer(RenderType.lines());
         stack.pushPose();
+        // PlayerRenderer already lowered its stack for a crouching model. Body boxes,
+        // like bullet rays, are relative to the feet and include that offset once.
+        if (body.crouching()) {
+            var offset = event.getRenderer().getRenderOffset(
+                    (net.minecraft.client.player.AbstractClientPlayer) event.getEntity(), event.getPartialTick());
+            stack.translate(-offset.x, -offset.y, -offset.z);
+        }
         stack.mulPose(Axis.YP.rotationDegrees(-body.yaw()));
         stack.scale(body.scale(), body.scale(), body.scale());
         for (var box : body.boxes()) {

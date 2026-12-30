@@ -4,7 +4,7 @@ license="All-Rights-Reserved"
 
 [[mods]]
 modId="tacz_extras"
-version="1.2.0-test.11"
+version="1.2.0-test.14"
 displayName="TaCZ Extras"
 authors="TheFakeDevs"
 description="SvoCraft gun sounds, impact effects and manual-action fixes for TaCZ on NeoForge."
@@ -35,7 +35,7 @@ side="BOTH"
 
 [[dependencies.tacz_extras]]
 modId="superbwarfare"
-type="optional"
+type="required"
 versionRange="[0.8.9.2,0.9)"
 ordering="AFTER"
 side="BOTH"

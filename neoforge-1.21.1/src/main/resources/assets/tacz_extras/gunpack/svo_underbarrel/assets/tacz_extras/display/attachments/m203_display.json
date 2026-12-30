@@ -1,0 +1,9 @@
+{
+  "slot": "tacz_extras:attachment/slot/m203",
+  "model": "tacz_extras:attachment/m203",
+  "texture": "tacz_extras:attachment/uv/m203",
+  "sounds": {
+    "install": "tacz:attachments/attachment_general_b",
+    "uninstall": "tacz:attachments/attachment_general_uninstall"
+  }
+}

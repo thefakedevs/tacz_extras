@@ -1,6 +1,7 @@
 package io.github.thefakedevs.taczextras.gameplay.body;
 
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
@@ -47,7 +48,10 @@ public final class BodyTrace {
         if (PlayerBody.downed(player)) return PlayerBody.prone(player);
         // When looking at an unmodified old box, don't project a new pose onto another pose's history.
         double height = box.getYsize() / player.getScale();
-        if (player.getPose() == net.minecraft.world.entity.Pose.STANDING ? height < 1.79 : height > 1) return null;
+        Pose pose = player.getPose();
+        if (pose == Pose.STANDING && height < 1.79) return null;
+        if (pose == Pose.CROUCHING && (height < 1.49 || height >= 1.79)) return null;
+        if (pose == Pose.SWIMMING && height > 1) return null;
         return PlayerBody.forHits(player);
     }
 }

@@ -1,0 +1,9 @@
+{
+  "slot": "tacz_extras:attachment/slot/gp25",
+  "model": "tacz_extras:attachment/gp25",
+  "texture": "tacz_extras:attachment/uv/gp25",
+  "sounds": {
+    "install": "tacz:attachments/attachment_general_b",
+    "uninstall": "tacz:attachments/attachment_general_uninstall"
+  }
+}

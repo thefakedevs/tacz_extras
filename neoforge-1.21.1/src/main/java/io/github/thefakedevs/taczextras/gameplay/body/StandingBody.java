@@ -1,6 +1,8 @@
 package io.github.thefakedevs.taczextras.gameplay.body;
 
 import com.google.common.collect.MapMaker;
+import com.google.common.collect.Iterables;
+import com.mojang.authlib.properties.Property;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IGun;
 import io.github.thefakedevs.taczextras.gameplay.body.PlayerBody.Box;
@@ -23,6 +25,8 @@ import java.util.Map;
 public final class StandingBody {
     private StandingBody() {}
 
+    static final int CROUCH_WALK = 4;
+
     // Sample existing movement after the tick. No Player/Entity mixin, packets or pose writes.
     // Entity.equals uses the numeric ID, which is shared by the client and integrated
     // server. MapMaker's weak keys compare by identity and keep their timelines separate.
@@ -34,7 +38,7 @@ public final class StandingBody {
 
     public static void sampleMotion(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        if (PlayerBody.standingEnabled() || PlayerBody.proneEnabled()) gait(player).tick(player);
+        if (PlayerBody.standingEnabled() || PlayerBody.proneEnabled() || PlayerBody.crouchingEnabled()) gait(player).tick(player);
     }
 
     // The gun animator uses a fixed-duration step cycle rather than Minecraft's distance phase.
@@ -43,6 +47,19 @@ public final class StandingBody {
         private final WalkAnimationState travel = new WalkAnimationState();
         private double x, z;
         private int lastTick = Integer.MIN_VALUE;
+        private Property profileSkin;
+        private CrouchingBody.Arms profileArms;
+
+        private CrouchingBody.Arms arms(Player p) {
+            var profile = p.getGameProfile();
+            var skin = Iterables.getFirst(profile.getProperties().get("textures"), null);
+            if (profileArms == null || profileSkin != skin) {
+                profileSkin = skin;
+                profileArms = CrouchingBody.Arms.of(profile.getId(), skin);
+            }
+            return profileArms;
+        }
+
         private int started;
         private int mode;
         private int sprintTick = Integer.MIN_VALUE;
@@ -61,14 +78,18 @@ public final class StandingBody {
                 travel.update(target, .4f);
             }
             boolean prone = p.getPose() == Pose.SWIMMING && PlayerBody.isProne(p);
+            boolean crouching = p.getPose() == Pose.CROUCHING && PlayerBody.crouchingEnabled();
             if (!(p.getMainHandItem().getItem() instanceof IGun)
-                    || !(prone || (p.getPose() == Pose.STANDING && PlayerBody.standingEnabled()))) {
+                    || !(prone || crouching || (p.getPose() == Pose.STANDING && PlayerBody.standingEnabled()))) {
                 mode = 0;
                 return;
             }
-            if (!prone && p.isSprinting()) sprintTick = p.tickCount;
+            if (!prone && !crouching && p.isSprinting()) sprintTick = p.tickCount;
             boolean moving = walk(p).speed() > .05f;
-            int current = prone ? (moving ? 3 : 0) : sprintTick >= p.tickCount - 1 ? 2 : moving ? 1 : 0;
+            int current;
+            if (prone) current = moving ? 3 : 0;
+            else if (crouching) current = moving ? CROUCH_WALK : 0;
+            else current = sprintTick >= p.tickCount - 1 ? 2 : moving ? 1 : 0;
             if (mode != current) {
                 mode = current;
                 started = p.tickCount;
@@ -85,21 +106,22 @@ public final class StandingBody {
 
         public float phase(Player p, float partialTick) {
             if (mode == 0) return 0;
-            // The first movement tick advances the animator before rendering.
+            // The crouched step starts at frame zero. The other clips advance on entry.
+            if (mode == CROUCH_WALK) return Mth.positiveModulo(p.tickCount - started + partialTick, 20f);
             return Mth.positiveModulo(p.tickCount - started + 1 + partialTick, mode == 3 ? 16f : mode == 2 ? 12f : 14f);
         }
     }
 
     // Dimensions and pivot offsets in blocks, using the renderer's 15/16 player scale.
-    private static final double PIXEL = .9375 / 16;
-    private static final AABB HEAD = size(8, 8, 8);
-    private static final AABB CHEST = size(8, 12, 4);
-    private static final AABB ARM = size(3, 12, 4);
-    private static final AABB LEG = size(4, 12, 4);
-    private static final Vec3 NECK = new Vec3(0, 4 * PIXEL, 0);
-    private static final Vec3 DOWN = new Vec3(0, -6 * PIXEL, 0);
-    private static final Vec3 RIGHT = new Vec3(-.5 * PIXEL, -4 * PIXEL, 0);
-    private static final Vec3 LEFT = new Vec3(.5 * PIXEL, -4 * PIXEL, 0);
+    static final double PIXEL = .9375 / 16;
+    static final AABB HEAD = size(8, 8, 8);
+    static final AABB CHEST = size(8, 12, 4);
+    static final AABB ARM = size(3, 12, 4);
+    static final AABB LEG = size(4, 12, 4);
+    static final Vec3 NECK = new Vec3(0, 4 * PIXEL, 0);
+    static final Vec3 DOWN = new Vec3(0, -6 * PIXEL, 0);
+    static final Vec3 RIGHT = new Vec3(-.5 * PIXEL, -4 * PIXEL, 0);
+    static final Vec3 LEFT = new Vec3(.5 * PIXEL, -4 * PIXEL, 0);
     private static final Vec3 SHOULDERS = new Vec3(0, 1.40719, 0);
     private static final Vec3 RIGHT_SHOULDER = new Vec3(-5 * PIXEL, 1.29, 0);
     private static final Vec3 LEFT_SHOULDER = new Vec3(5 * PIXEL, 1.29, 0);
@@ -107,11 +129,11 @@ public final class StandingBody {
     private static final Vec3 LEFT_HIP = new Vec3(1.9 * PIXEL, .70406, 0);
     private static final Box STRAIGHT = new Box(Part.TORSO, SHOULDERS, DOWN, CHEST, new Quaternionf());
 
-    private static AABB size(int x, int y, int z) {
+    static AABB size(int x, int y, int z) {
         return AABB.ofSize(Vec3.ZERO, PIXEL * x, PIXEL * y, PIXEL * z);
     }
 
-    private static Quaternionf degrees(float z, float y, float x) {
+    static Quaternionf degrees(float z, float y, float x) {
         return new Quaternionf().rotationZYX(z * Mth.DEG_TO_RAD, y * Mth.DEG_TO_RAD, x * Mth.DEG_TO_RAD);
     }
 
@@ -120,7 +142,12 @@ public final class StandingBody {
         float head = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot);
         float turn = Mth.wrapDegrees(head - yaw);
         float pitch = Mth.clamp(Mth.lerp(partialTick, player.xRotO, player.getXRot()), -90, 90);
+        boolean crouching = player.getPose() == Pose.CROUCHING;
         var gait = gait(player);
+        // Either weapon can request its historical snapshot before the normal
+        // post-tick sampler. Use this tick's accepted displacement in that case.
+        // Gait.tick advances travel at most once per server tick.
+        if (crouching && !player.level().isClientSide && gait.lastTick != player.tickCount) gait.tick(player);
         var walk = gait.walk(player);
         float speed = Math.min(1, walk.speed(partialTick));
         float step = Mth.cos(walk.position(partialTick) * .6662f) * speed;
@@ -131,19 +158,21 @@ public final class StandingBody {
             // The TaCZ animator rotates the whole upper and lower rig with the head, up to 85 degrees.
             yaw += Mth.clamp(turn, -85, 85);
             phase = gait.phase(player, partialTick);
-            mode = gait.crawling() ? 0 : gait.mode;
+            // A pose can change between motion sampling and the next shot.
+            if (crouching ? gait.mode == CROUCH_WALK : gait.mode == 1 || gait.mode == 2) mode = gait.mode;
             aiming = IGunOperator.fromLivingEntity(player).getSynAimingProgress() >= .5f;
         }
         boolean mainRight = player.getMainArm() == HumanoidArm.RIGHT;
         boolean main = !player.getMainHandItem().isEmpty(), off = !player.getOffhandItem().isEmpty();
         return new PlayerBody(yaw, player.getScale(), stance, new Frame(turn, pitch, step,
                 player.tickCount + partialTick, mainRight ? main : off, mainRight ? off : main,
-                mode, phase, aiming));
+                mode, phase, aiming, crouching, crouching ? gait.arms(player) : null));
     }
 
     record Frame(float turn, float pitch, float step, float age, boolean holdsRight, boolean holdsLeft,
-                 int mode, float phase, boolean aiming) implements PlayerBody.Frame {
+                 int mode, float phase, boolean aiming, boolean crouching, CrouchingBody.Arms arms) implements PlayerBody.Frame {
         @Override public List<Box> build(Stance stance) {
+            if (crouching) return CrouchingBody.build(this, stance);
             if (stance == Stance.RIFLE || stance == Stance.PISTOL)
                 return gun(pitch, stance == Stance.PISTOL, mode, phase, aiming);
             return ordinary(stance, turn, pitch, step, age, holdsRight, holdsLeft);

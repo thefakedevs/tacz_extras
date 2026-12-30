@@ -31,7 +31,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-@Mod("svotestextras")
+@Mod(value = "svotestextras", dist = net.neoforged.api.distmarker.Dist.CLIENT)
 public final class ExtrasTests {
     private volatile boolean starting;
     private int clientTicks;
@@ -41,8 +41,15 @@ public final class ExtrasTests {
     private BlockPos target;
 
     public ExtrasTests() {
+        if (Boolean.getBoolean("svo.underbarrel.test") || Boolean.getBoolean("svo.underbarrel.play")) {
+            UnderbarrelTest.register(Boolean.getBoolean("svo.underbarrel.play"));
+            return;
+        }
         if (!Boolean.getBoolean("svo.extras.test")) return;
+        if (CrouchProbe.TEST) CrouchProbe.init();
         if (Boolean.getBoolean("svo.tracers.test")) TracerTest.register();
+        if (Boolean.getBoolean("svo.prone.test")) ProneTest.register();
+        if (PronePlay.ENABLED) PronePlay.register();
         NeoForge.EVENT_BUS.addListener(this::client);
         NeoForge.EVENT_BUS.addListener(this::server);
         NeoForge.EVENT_BUS.addListener(this::volume);
@@ -59,7 +66,9 @@ public final class ExtrasTests {
         if (!client.isDemo()) return;
         if (!starting && client.screen instanceof TitleScreen && client.getOverlay() == null) {
             starting = true;
-            String name = "ExtrasTest-" + System.currentTimeMillis();
+            if (Boolean.getBoolean("svo.prone.test") || Boolean.getBoolean("svo.prone.observer"))
+                org.lwjgl.glfw.GLFW.glfwHideWindow(client.getWindow().getWindow());
+            String name = (PronePlay.ENABLED ? "Colliders-" : "ExtrasTest-") + System.currentTimeMillis();
             System.out.println("EXTRAS DEMO starting " + name);
             client.createWorldOpenFlows().createFreshLevel(name, MinecraftServer.DEMO_SETTINGS,
                     new WorldOptions(42L, false, false),
@@ -71,10 +80,19 @@ public final class ExtrasTests {
         if (client.screen != null && client.screen.getClass().getSimpleName().equals("DemoIntroScreen")) {
             client.setScreen(null);
         }
+        if (PronePlay.ENABLED) {
+            PronePlay.client(client);
+            return;
+        }
         if (serverTicks < 10 || client.screen != null || client.getOverlay() != null) return;
         int tick = ++clientTicks;
+        if (CrouchProbe.TEST) { CrouchProbe.client(client, tick); return; }
         if (Boolean.getBoolean("svo.tracers.test")) {
             TracerTest.client(client, tick);
+            return;
+        }
+        if (Boolean.getBoolean("svo.prone.test")) {
+            ProneTest.client(client, tick);
             return;
         }
         if (Boolean.getBoolean("svo.glass.test")) {
@@ -87,6 +105,7 @@ public final class ExtrasTests {
         if (tick == 45) FeedbackTest.run(client);
         ImpactTest.tick(client, tick);
         if (tick == 110) BoltClientTest.run(client.player);
+        if (tick == 120 && Boolean.getBoolean("svo.prone.observer")) ProneTest.checkObserver(client);
         if (tick >= 160 && serverTicks >= 220) {
             if (Boolean.getBoolean("svo.arsenal.test") && !ArsenalTest.client(client)) return;
             System.out.println("EXTRAS DONE client=" + tick + " server=" + serverTicks);
@@ -148,8 +167,17 @@ public final class ExtrasTests {
                 || !p.getGameProfile().getName().equals("SvoPackDemo")) return;
         int tick = ++serverTicks;
         if (tick == 1) p.connection.teleport(.5, -60, .5, 0, 0);
+        if (CrouchProbe.TEST) { CrouchProbe.server(p, tick); return; }
+        if (PronePlay.ENABLED) {
+            PronePlay.server(p, tick);
+            return;
+        }
         if (Boolean.getBoolean("svo.tracers.test")) {
             TracerTest.server(p, tick);
+            return;
+        }
+        if (Boolean.getBoolean("svo.prone.test")) {
+            ProneTest.server(p, tick);
             return;
         }
         if (Boolean.getBoolean("svo.glass.test")) {
