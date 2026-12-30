@@ -23,6 +23,13 @@
 
 `SoundPlayManagerMixin` использует точечные `@ModifyArg` для обеих сигнатур `playClientSound`. Благодаря этому TaCZ Extras меняет только громкость и дистанцию, не отключая добавленные в TaCZ 1.1.8 ограничения одновременных звуков и исправления позиционирования из `1.1.8-hotfix`. В версии TaCZ Extras `1.0.1` удалён `@ModifyArgs`, создававший недоступный Forge synthetic-класс `org.spongepowered.asm.synthetic.args.Args$1` при ранней загрузке `SoundPlayManager`.
 
+## TaCZ 1.2.0 и 1.1.8-hotfix2 (проверено 12 ноября 2026)
+
+- `1.1.8-hotfix2`: совместимо, все миксины применяются как в `1.1.8-hotfix`.
+- `1.2.0`: TaCZ переписал crawl (удалён `setCrawlPose()`, `CrawlKey.onCrawlPress` без аргументов) и добавил нативный `ENABLE_CRAWL_WITHOUT_GUN`. `TaczExtrasMixinPlugin` применяет `CrawlKeyMixin`, `LocalPlayerCrawlMixin` и `LivingEntityCrawlMixin` только если в целевых классах есть старые методы, поэтому на 1.2.0 они пропускаются. Опции `crawlWithoutGun`, `crawlCooldownTicks` и `crawlFallDistance` там не действуют: используйте конфиг самого TaCZ.
+- `1.2.0`: `playShootSound`/`playSilenceSound` теперь вызывают `playClientSound(Entity, SoundData, FFIZIZZ)`; добавлены соответствующие `@ModifyArg`. Для сборки нужен TaCZ с классом `SoundData` (1.2.0+), на рантайме старые версии по-прежнему поддерживаются.
+- Полный игровой запуск не выполнялся.
+
 ## Ограничения проверки
 
 Матрица подтверждает сборочную и статическую Mixin-совместимость чистых TaCZ JAR. Полный игровой smoke test с запуском клиента и проверка конфликтов с произвольными сторонними модами в эту проверку не входили.

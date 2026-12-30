@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "io.github.thefakedevs.taczextras.mixin",
   "compatibilityLevel": "JAVA_17",
+  "plugin": "io.github.thefakedevs.taczextras.mixin.TaczExtrasMixinPlugin",
   "mixins": [
     "common.EntityKineticBulletMixin",
     "common.LivingEntityBoltMixin",
@@ -18,7 +19,8 @@
     "client.LocalPlayerBoltMixin",
     "client.LocalPlayerCrawlMixin",
     "client.RenderHeadShotAabbMixin",
-    "client.SoundPlayManagerMixin"
+    "client.SoundPlayManagerMixin",
+    "client.SoundPlayManagerSoundDataMixin"
   ],
   "injectors": {
     "defaultRequire": 1

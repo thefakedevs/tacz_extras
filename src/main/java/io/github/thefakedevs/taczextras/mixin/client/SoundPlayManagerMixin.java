@@ -1,19 +1,13 @@
 package io.github.thefakedevs.taczextras.mixin.client;
 
-import com.tacz.guns.api.TimelessAPI;
-import com.tacz.guns.client.resource.index.ClientGunIndex;
 import com.tacz.guns.client.sound.SoundPlayManager;
-import com.tacz.guns.config.common.GunConfig;
-import com.tacz.guns.resource.pojo.data.gun.GunData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import io.github.thefakedevs.taczextras.config.TaczExtrasConfig;
-import io.github.thefakedevs.taczextras.gameplay.GunSoundProfiles;
+import io.github.thefakedevs.taczextras.gameplay.GunSoundAdjuster;
 
 @Mixin(value = SoundPlayManager.class, remap = false)
 public abstract class SoundPlayManagerMixin {
@@ -141,51 +135,21 @@ public abstract class SoundPlayManagerMixin {
 
     @Unique
     private static float taczExtras$adjustShootVolume(Entity entity, float originalVolume) {
-        GunSoundProfiles.Profile profile = taczExtras$resolveProfile(entity);
-        return profile == null ? originalVolume : 0.8f * profile.fire();
+        return GunSoundAdjuster.shootVolume(entity, originalVolume);
     }
 
     @Unique
     private static int taczExtras$adjustShootDistance(Entity entity, int originalDistance) {
-        GunSoundProfiles.Profile profile = taczExtras$resolveProfile(entity);
-        if (profile == null) {
-            return originalDistance;
-        }
-        int configuredDistance = TaczExtrasConfig.COMMON.fireSoundDistanceOverride.get();
-        int baseDistance = configuredDistance > 0
-                ? configuredDistance
-                : GunConfig.DEFAULT_GUN_FIRE_SOUND_DISTANCE.get();
-        return Math.max(0, (int) (baseDistance * profile.fire()));
+        return GunSoundAdjuster.shootDistance(entity, originalDistance);
     }
 
     @Unique
     private static float taczExtras$adjustSilenceVolume(Entity entity, float originalVolume) {
-        GunSoundProfiles.Profile profile = taczExtras$resolveProfile(entity);
-        return profile == null ? originalVolume : 0.6f * profile.silence();
+        return GunSoundAdjuster.silenceVolume(entity, originalVolume);
     }
 
     @Unique
     private static int taczExtras$adjustSilenceDistance(Entity entity, int originalDistance) {
-        GunSoundProfiles.Profile profile = taczExtras$resolveProfile(entity);
-        return profile == null
-                ? originalDistance
-                : Math.max(0, (int) (GunConfig.DEFAULT_GUN_SILENCE_SOUND_DISTANCE.get()
-                * profile.silence()));
-    }
-
-    @Unique
-    private static GunSoundProfiles.Profile taczExtras$resolveProfile(Entity entity) {
-        if (!TaczExtrasConfig.COMMON.enableGunSoundPatch.get()
-                || !(entity instanceof LivingEntity livingEntity)) {
-            return null;
-        }
-        ResourceLocation gunId = GunSoundProfiles.getHeldGunId(livingEntity);
-        if (gunId == null) {
-            return null;
-        }
-        GunData gunData = TimelessAPI.getClientGunIndex(gunId)
-                .map(ClientGunIndex::getGunData)
-                .orElse(null);
-        return gunData == null ? null : GunSoundProfiles.resolve(gunId, gunData);
+        return GunSoundAdjuster.silenceDistance(entity, originalDistance);
     }
 }
