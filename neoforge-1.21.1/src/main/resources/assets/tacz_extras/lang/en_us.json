@@ -1,4 +1,9 @@
 {
   "subtitle.tacz_extras.bullet_hit": "Bullet impact",
-  "subtitle.tacz_extras.bullet_hit_water": "Bullet splashes"
+  "subtitle.tacz_extras.bullet_hit_water": "Bullet splashes",
+  "key.categories.tacz_extras": "TaCZ Extras",
+  "key.tacz_extras.underbarrel": "Fire underbarrel",
+  "key.tacz_extras.underbarrel.reload": "Reload underbarrel",
+  "attachment.tacz_extras.gp25": "GP-25",
+  "attachment.tacz_extras.m203": "M203"
 }

@@ -56,6 +56,7 @@ public final class SoundTest {
     public static void tick(Minecraft client, int tick) {
         if (done || tick < 30) return;
         if (remote == null) {
+            ShotCoverTest.verify();
             var player = client.player;
             var inventory = player.getInventory();
             int slot = inventory.selected;

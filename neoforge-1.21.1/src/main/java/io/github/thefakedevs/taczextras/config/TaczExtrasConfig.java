@@ -9,8 +9,28 @@ public final class TaczExtrasConfig {
     public static final Client CLIENT;
     public static final ModConfigSpec COMMON_SPEC;
     public static final ModConfigSpec CLIENT_SPEC;
+    public static final ModConfigSpec SERVER_SPEC;
+    public static final ModConfigSpec.BooleanValue PRONE_BODY;
+    public static final ModConfigSpec.BooleanValue STANDING_BODY;
+    public static final ModConfigSpec.BooleanValue CROUCHING_BODY;
 
     static {
+        ModConfigSpec.Builder serverBuilder = new ModConfigSpec.Builder();
+        serverBuilder.push("crawl");
+        PRONE_BODY = serverBuilder
+                .comment("Bullet hit zones for prone and downed players. Does not affect movement or turning.")
+                .define("prone_body", true);
+        serverBuilder.pop();
+        serverBuilder.push("hitboxes");
+        STANDING_BODY = serverBuilder
+                .comment("Bullet hit zones for standing players. Does not affect melee or entity picking.")
+                .define("standing_body", true);
+        CROUCHING_BODY = serverBuilder
+                .comment("Bullet hit zones for crouching players. Keeps vanilla clearance, eye height and movement.")
+                .define("crouching_body", true);
+        serverBuilder.pop();
+        SERVER_SPEC = serverBuilder.build();
+
         ModConfigSpec.Builder commonBuilder = new ModConfigSpec.Builder();
         COMMON = new Common(commonBuilder);
         COMMON_SPEC = commonBuilder.build();
@@ -24,6 +44,7 @@ public final class TaczExtrasConfig {
     }
 
     public static void register(ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, SERVER_SPEC, "tacz_extras-server.toml");
         container.registerConfig(ModConfig.Type.COMMON, COMMON_SPEC, "tacz_extras-common.toml");
         container.registerConfig(ModConfig.Type.CLIENT, CLIENT_SPEC, "tacz_extras-client.toml");
     }
@@ -146,8 +167,15 @@ public final class TaczExtrasConfig {
         public final ModConfigSpec.BooleanValue showShooterTracers;
         public final ModConfigSpec.BooleanValue showObserverTracers;
         public final ModConfigSpec.BooleanValue showDistantImpacts;
+        public final ModConfigSpec.BooleanValue spatialGunSounds;
 
         private Client(ModConfigSpec.Builder builder) {
+            builder.push("gun_sounds");
+            spatialGunSounds = builder
+                    .comment("Apply distance falloff, wall occlusion and positional mono to remote TaCZ shots.")
+                    .define("spatial_processing", true);
+            builder.pop();
+
             builder.push("ballistics");
             showShooterTracers = builder
                     .comment("Use confirmed server segments for your own tracer ammunition when available.")

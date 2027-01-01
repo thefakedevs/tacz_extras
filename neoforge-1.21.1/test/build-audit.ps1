@@ -33,6 +33,9 @@ if ((Get-FileHash -LiteralPath $ta).Hash -ne 'b7e1ce718ae38d62fa20d5070803826512
     throw 'Expected NeoForge TaCZ 1.2.0-hotfix2 for Minecraft 1.21.1'
 }
 $classpath += $ta
+$classpath += (Get-Item -LiteralPath (Join-Path $Mods 'superbwarfare-0.8.9.2-hotfix-mc1.21.1-e0c2b27f.jar')).FullName
+$classpath += (Get-Item -LiteralPath (Join-Path $Mods 'geckolib-neoforge-1.21.1-4.9.2.jar')).FullName
+$classpath += (Get-Item -LiteralPath (Join-Path $Libraries 'org\lwjgl\lwjgl-glfw\3.3.3\lwjgl-glfw-3.3.3.jar')).FullName
 $deps = New-Item -Force -ItemType Directory -Path "$root\build\deps"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 function Copy-EmbeddedLibrary([string]$Source, [string]$Name) {
@@ -45,6 +48,7 @@ function Copy-EmbeddedLibrary([string]$Source, [string]$Name) {
     return $file
 }
 $classpath += Copy-EmbeddedLibrary $ta 'luaj-core-3.0.8-figura.jar'
+$classpath += Copy-EmbeddedLibrary (Join-Path $Mods 'kotlinforforge-5.13.0-all.jar') 'kotlin-stdlib-2.4.21.jar'
 $classpath += Copy-EmbeddedLibrary $classpath[1] 'mixinextras-neoforge-0.5.5.jar'
 
 function Build-ExtrasJar([string]$SourceRoot, [string]$OutputJar) {
@@ -57,8 +61,10 @@ function Build-ExtrasJar([string]$SourceRoot, [string]$OutputJar) {
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
     Get-FileHash -LiteralPath $OutputJar | Format-List Path,Hash
 }
-$target = "$root\build\tacz_extras-1.2.0-test.3.2-1.21.1-neoforge.jar"
+$version = (Select-String -LiteralPath "$root\src\main\resources\META-INF\neoforge.mods.toml" -Pattern '^version="([^"]+)"$' | Select-Object -First 1).Matches[0].Groups[1].Value
+$target = "$root\build\tacz_extras-$version-1.21.1-neoforge.jar"
 $classpath += $target
+$classpath += (Get-ChildItem -LiteralPath $Mods -Filter 'PlayerRevive_NEOFORGE_*.jar' -File).FullName
+$classpath += (Get-ChildItem -LiteralPath $Mods -Filter 'CreativeCore_NEOFORGE_*.jar' -File).FullName
 $classpath += (Get-Item -LiteralPath (Join-Path $Libraries 'org\apache\commons\commons-lang3\3.14.0\commons-lang3-3.14.0.jar')).FullName
 Build-ExtrasJar "$root\test\src\main" "$root\build\extras-probe.jar"
-
