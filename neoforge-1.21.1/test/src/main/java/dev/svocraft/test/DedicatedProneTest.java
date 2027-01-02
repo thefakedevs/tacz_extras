@@ -20,7 +20,8 @@ import java.util.UUID;
 @Mod(value = "svotestextras", dist = Dist.DEDICATED_SERVER)
 public final class DedicatedProneTest {
     public DedicatedProneTest() {
-        if (Boolean.getBoolean("svo.prone.dedicated")) NeoForge.EVENT_BUS.addListener(this::start);
+        if (Boolean.getBoolean("svo.prone.dedicated") || Boolean.getBoolean("svo.pickup.dedicated"))
+            NeoForge.EVENT_BUS.addListener(this::start);
     }
 
     private void start(ServerStartedEvent event) {
@@ -30,6 +31,10 @@ public final class DedicatedProneTest {
         }
         try {
             var world = server.overworld();
+            if (Boolean.getBoolean("svo.pickup.dedicated")) {
+                PickupPassengerChecks.run(server);
+                return;
+            }
             for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
                 world.setBlockAndUpdate(new BlockPos(x, 79, z), Blocks.STONE.defaultBlockState());
                 for (int y = 80; y < 84; y++)
@@ -76,7 +81,7 @@ public final class DedicatedProneTest {
             ProneChecks.compatibility(player);
             System.out.println("PRONE DEDICATED DONE");
         } catch (Throwable t) {
-            System.err.println("PRONE DEDICATED FAILED");
+            System.err.println(Boolean.getBoolean("svo.pickup.dedicated") ? "PICKUP DEDICATED FAILED" : "PRONE DEDICATED FAILED");
             t.printStackTrace();
         } finally {
             server.halt(false);

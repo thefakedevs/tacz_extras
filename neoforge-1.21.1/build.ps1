@@ -66,11 +66,13 @@ $target = "$PSScriptRoot\build\tacz_extras-$version-1.21.1-neoforge.jar"
 Build-ExtrasJar "$PSScriptRoot\src\main" $target
 if ($WithTests) {
     $classpath += $target
+    $classpath += Copy-EmbeddedLibrary (Join-Path $Mods 'kotlinforforge-5.13.0-all.jar') 'kotlinx-serialization-core-jvm-1.13.0.jar'
+    $classpath += (Get-Item -LiteralPath (Join-Path $Libraries 'io\netty\netty-codec\4.1.97.Final\netty-codec-4.1.97.Final.jar')).FullName
     $classpath += (Get-ChildItem -LiteralPath $Mods -Filter 'PlayerRevive_NEOFORGE_*.jar' -File).FullName
     $classpath += (Get-ChildItem -LiteralPath $Mods -Filter 'CreativeCore_NEOFORGE_*.jar' -File).FullName
     $classpath += (Get-Item -LiteralPath (Join-Path $Libraries 'org\apache\commons\commons-lang3\3.14.0\commons-lang3-3.14.0.jar')).FullName
     $out = New-Item -Force -ItemType Directory -Path "$PSScriptRoot\build\tests"
-    & javac -proc:none --release 21 -encoding UTF-8 -classpath ($classpath -join ';') -d $out.FullName "$PSScriptRoot\test\sound\ShotProfileTest.java" "$PSScriptRoot\test\sound\ShotAcousticsTest.java" "$PSScriptRoot\test\tracers\TracerWidthTest.java"
+    & javac -proc:none --release 21 -encoding UTF-8 -classpath ($classpath -join ';') -d $out.FullName "$PSScriptRoot\test\sound\ShotProfileTest.java" "$PSScriptRoot\test\sound\ShotAcousticsTest.java" "$PSScriptRoot\test\tracers\TracerWidthTest.java" "$PSScriptRoot\test\vehicles\PickupCoverTest.java"
     if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }
     & java -cp "$target;$out" ShotProfileTest
     if ($LASTEXITCODE -ne 0) { throw 'Sound tests failed' }
@@ -78,5 +80,7 @@ if ($WithTests) {
     if ($LASTEXITCODE -ne 0) { throw 'Spatial sound tests failed' }
     & java -cp "$target;$out" io.github.thefakedevs.taczextras.client.TracerWidthTest
     if ($LASTEXITCODE -ne 0) { throw 'Tracer width tests failed' }
+    & java -cp "$out;$($classpath -join ';')" PickupCoverTest
+    if ($LASTEXITCODE -ne 0) { throw 'Pickup passenger cover tests failed' }
     Build-ExtrasJar "$PSScriptRoot\test\src\main" "$PSScriptRoot\build\extras-probe.jar"
 }

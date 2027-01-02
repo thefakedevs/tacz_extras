@@ -25,12 +25,12 @@ public final class TaczExtras {
         TaczExtrasConfig.register(container);
         ResourceManager.registerExportResource(TaczExtras.class, "/assets/tacz_extras/gunpack/svo_underbarrel");
         modBus.addListener(TracerSegments::register);
-        NeoForge.EVENT_BUS.addListener(StandingBody::sampleMotion);
         modBus.addListener(UnderbarrelAction::register);
         modBus.addListener(UnderbarrelMotion::register);
         NeoForge.EVENT_BUS.addListener(TracerBroadcast::flush);
         NeoForge.EVENT_BUS.addListener(Underbarrel::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Underbarrel::onPlayerLeave);
         NeoForge.EVENT_BUS.addListener(Underbarrel::onPrimaryShoot);
+        NeoForge.EVENT_BUS.addListener(StandingBody::sampleMotion);
     }
 }
